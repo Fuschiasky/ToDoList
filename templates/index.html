@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Kanban To Do List</title>
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', filename='styles.css') }}"
+    />
+  </head>
+  <body>
+    <header>
+      <h1>Kanban To Do List</h1>
+      <div class="actions">
+        <input id="newSheetName" placeholder="New sheet name" />
+        <button id="addSheet">Add Sheet</button>
+      </div>
+    </header>
+
+    <main id="sheets"></main>
+
+    <script>
+      const SECTIONS = ["To Do", "In Progress", "Completed"];
+      let tasks = {};
+      let sheets = [];
+
+      async function loadSheets() {
+        const res = await fetch("/api/sheets");
+        sheets = await res.json();
+      }
+
+      async function loadTasks() {
+        const res = await fetch("/api/tasks");
+        tasks = await res.json();
+        for (const sheet of sheets) {
+          tasks[sheet] = tasks[sheet] || {};
+          for (const sec of SECTIONS) {
+            tasks[sheet][sec] = tasks[sheet][sec] || [];
+          }
+        }
+        render();
+      }
+
+      async function saveTasks() {
+        await fetch("/api/tasks", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(tasks),
+        });
+      }
+
+      async function addSheet(name) {
+        await fetch("/api/sheets", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name }),
+        });
+        await loadSheets();
+        await loadTasks();
+      }
+
+      async function removeSheet(name) {
+        await fetch("/api/sheets", {
+          method: "DELETE",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name }),
+        });
+        await loadSheets();
+        await loadTasks();
+      }
+
+      function updateTaskField(sheet, section, idx, field, value) {
+        tasks[sheet][section][idx][field] = value;
+        saveTasks();
+      }
+
+      function deleteTask(sheet, section, idx) {
+        tasks[sheet][section].splice(idx, 1);
+        saveTasks();
+        render();
+      }
+
+      function clearCompletedForSheet(sheet) {
+        tasks[sheet]["Completed"] = [];
+        saveTasks();
+        render();
+      }
+
+      function applySeverityClass(taskDiv, severity) {
+        taskDiv.classList.remove("severity-low", "severity-medium", "severity-high");
+        if (severity === "Low") {
+          taskDiv.classList.add("severity-low");
+        } else if (severity === "Medium") {
+          taskDiv.classList.add("severity-medium");
+        } else if (severity === "High") {
+          taskDiv.classList.add("severity-high");
+        }
+      }
+
+      function applySelectSeverityStyles(selectEl, severity) {
+        selectEl.classList.remove(
+          "severity-select-low",
+          "severity-select-medium",
+          "severity-select-high"
+        );
+        if (severity === "Low") {
+          selectEl.classList.add("severity-select-low");
+        } else if (severity === "Medium") {
+          selectEl.classList.add("severity-select-medium");
+        } else if (severity === "High") {
+          selectEl.classList.add("severity-select-high");
+        }
+      }
+
+      function render() {
+        const container = document.getElementById("sheets");
+        container.innerHTML = "";
+        sheets.forEach((sheet) => {
+          const sheetDiv = document.createElement("section");
+          sheetDiv.className = "sheet";
+
+          const headerDiv = document.createElement("div");
+          headerDiv.className = "sheet-header";
+
+          const title = document.createElement("h2");
+          title.textContent = sheet;
+          headerDiv.appendChild(title);
+
+          const sheetActions = document.createElement("div");
+          sheetActions.className = "sheet-actions";
+
+          const clearCompletedBtn = document.createElement("button");
+          clearCompletedBtn.textContent = "Clear Completed";
+          clearCompletedBtn.className = "sheet-clear-completed";
+          clearCompletedBtn.onclick = () => clearCompletedForSheet(sheet);
+          sheetActions.appendChild(clearCompletedBtn);
+
+          const removeBtn = document.createElement("button");
+          removeBtn.textContent = "✕";
+          removeBtn.className = "sheet-remove";
+          removeBtn.onclick = () => removeSheet(sheet);
+          sheetActions.appendChild(removeBtn);
+
+          headerDiv.appendChild(sheetActions);
+          sheetDiv.appendChild(headerDiv);
+
+          const board = document.createElement("div");
+          board.className = "board";
+
+          SECTIONS.forEach((section) => {
+            const colDiv = document.createElement("div");
+            colDiv.className = "column";
+            colDiv.dataset.sheet = sheet;
+            colDiv.dataset.section = section;
+
+            const h3 = document.createElement("h3");
+            h3.textContent = section;
+            colDiv.appendChild(h3);
+
+            const taskList = document.createElement("div");
+            taskList.className = "task-list";
+            colDiv.appendChild(taskList);
+
+            (tasks[sheet]?.[section] || []).forEach((task, idx) => {
+              const taskDiv = document.createElement("div");
+              taskDiv.className = "task";
+              taskDiv.draggable = true;
+
+              applySeverityClass(taskDiv, task.severity || "");
+
+              taskDiv.addEventListener("dragstart", (e) => {
+                e.dataTransfer.setData(
+                  "text/plain",
+                  JSON.stringify({ sheet, section, idx }),
+                );
+              });
+
+              const topRow = document.createElement("div");
+              topRow.className = "task-top-row";
+
+              const titleDiv = document.createElement("div");
+              titleDiv.className = "task-title";
+              titleDiv.contentEditable = "true";
+              titleDiv.textContent = task.title || "New Task";
+              titleDiv.addEventListener("blur", (e) => {
+                updateTaskField(
+                  sheet,
+                  section,
+                  idx,
+                  "title",
+                  e.target.textContent.trim(),
+                );
+              });
+              topRow.appendChild(titleDiv);
+
+              const deleteBtn = document.createElement("button");
+              deleteBtn.textContent = "🗑";
+              deleteBtn.className = "task-delete";
+              deleteBtn.title = "Delete task";
+              deleteBtn.onclick = () => deleteTask(sheet, section, idx);
+              topRow.appendChild(deleteBtn);
+
+              taskDiv.appendChild(topRow);
+
+              const notesArea = document.createElement("textarea");
+              notesArea.rows = 2;
+              notesArea.placeholder = "Notes…";
+              notesArea.value = task.notes || "";
+              notesArea.addEventListener("change", (e) => {
+                updateTaskField(sheet, section, idx, "notes", e.target.value);
+              });
+              taskDiv.appendChild(notesArea);
+
+              const metaDiv = document.createElement("div");
+              metaDiv.className = "task-meta";
+
+              const severitySelect = document.createElement("select");
+              severitySelect.className = "severity-select";
+              ["", "Low", "Medium", "High"].forEach((opt) => {
+                const o = document.createElement("option");
+                o.value = opt;
+                if (opt === "") {
+                  o.textContent = "Severity";
+                } else {
+                  o.textContent = opt;
+                }
+                if (opt === "Low") {
+                  o.className = "opt-low";
+                } else if (opt === "Medium") {
+                  o.className = "opt-medium";
+                } else if (opt === "High") {
+                  o.className = "opt-high";
+                }
+                severitySelect.appendChild(o);
+              });
+              severitySelect.value = task.severity || "";
+              applySelectSeverityStyles(severitySelect, task.severity || "");
+              severitySelect.addEventListener("change", (e) => {
+                const value = e.target.value;
+                updateTaskField(sheet, section, idx, "severity", value);
+                applySeverityClass(taskDiv, value);
+                applySelectSeverityStyles(severitySelect, value);
+              });
+              metaDiv.appendChild(severitySelect);
+
+              const dueInput = document.createElement("input");
+              dueInput.type = "date";
+              dueInput.value = task.due_date || "";
+              dueInput.addEventListener("change", (e) => {
+                updateTaskField(
+                  sheet,
+                  section,
+                  idx,
+                  "due_date",
+                  e.target.value,
+                );
+              });
+              metaDiv.appendChild(dueInput);
+
+              taskDiv.appendChild(metaDiv);
+
+              taskList.appendChild(taskDiv);
+            });
+
+            taskList.addEventListener("dragover", (e) => e.preventDefault());
+            taskList.addEventListener("drop", (e) => {
+              e.preventDefault();
+              const data = JSON.parse(
+                e.dataTransfer.getData("text/plain"),
+              );
+              const moved = tasks[data.sheet][data.section].splice(
+                data.idx,
+                1,
+              )[0];
+              tasks[sheet][section].push(moved);
+              saveTasks();
+              render();
+            });
+
+            const addBtn = document.createElement("button");
+            addBtn.textContent = "Add Task";
+            addBtn.className = "add-task-btn";
+            addBtn.onclick = () => {
+              tasks[sheet] = tasks[sheet] || {};
+              tasks[sheet][section] = tasks[sheet][section] || [];
+              tasks[sheet][section].push({
+                title: "New Task",
+                notes: "",
+                severity: "",
+                due_date: "",
+              });
+              saveTasks();
+              render();
+            };
+            colDiv.appendChild(addBtn);
+
+            board.appendChild(colDiv);
+          });
+
+          sheetDiv.appendChild(board);
+          container.appendChild(sheetDiv);
+        });
+      }
+
+      document
+        .getElementById("addSheet")
+        .addEventListener("click", () => {
+          const input = document.getElementById("newSheetName");
+          const name = input.value.trim();
+          if (name) {
+            addSheet(name);
+            input.value = "";
+            input.focus();
+          }
+        });
+
+      (async () => {
+        await loadSheets();
+        await loadTasks();
+      })();
+    </script>
+  </body>
+</html>

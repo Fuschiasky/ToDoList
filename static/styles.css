@@ -1,0 +1,280 @@
+/* Basic layout */
+body {
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  margin: 0;
+  padding: 0;
+  background: #f5f5f7;
+}
+
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.75rem 1rem;
+  background: #111827;
+  color: #f9fafb;
+}
+
+header h1 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+header .actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+header input {
+  padding: 0.25rem 0.5rem;
+  border-radius: 4px;
+  border: 1px solid #4b5563;
+  background: #111827;
+  color: #f9fafb;
+}
+
+header button {
+  padding: 0.25rem 0.75rem;
+  border-radius: 4px;
+  border: none;
+  background: #10b981;
+  color: #111827;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+header button:hover {
+  background: #34d399;
+}
+
+/* Sheets & board */
+
+main#sheets {
+  padding: 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+section.sheet {
+  background: #ffffff;
+  border-radius: 6px;
+  padding: 0.5rem 0.75rem 0.75rem;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+/* Sheet header with actions */
+
+.sheet-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.5rem;
+}
+
+.sheet-header h2 {
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+.sheet-actions {
+  display: flex;
+  gap: 0.35rem;
+}
+
+.sheet-remove,
+.sheet-clear-completed {
+  border-radius: 4px;
+  border: none;
+  padding: 0.2rem 0.4rem;
+  font-size: 0.7rem;
+  cursor: pointer;
+}
+
+.sheet-remove {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.sheet-remove:hover {
+  background: #fecaca;
+}
+
+.sheet-clear-completed {
+  background: #e5e7eb;
+  color: #374151;
+}
+
+.sheet-clear-completed:hover {
+  background: #d1d5db;
+}
+
+/* Board columns */
+
+.board {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.column {
+  background: #f9fafb;
+  border-radius: 6px;
+  padding: 0.5rem;
+  display: flex;
+  flex-direction: column;
+  min-height: 150px;
+}
+
+.column h3 {
+  margin: 0 0 0.5rem;
+  font-size: 0.85rem;
+  color: #4b5563;
+}
+
+.task-list {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  min-height: 80px;
+}
+
+/* Tasks */
+
+.task {
+  background: #ffffff;
+  border-radius: 4px;
+  padding: 0.4rem 0.4rem 0.25rem;
+  font-size: 0.8rem;
+  border: 1px solid #e5e7eb;
+  cursor: grab;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.task-top-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+
+.task-title {
+  font-weight: 600;
+  flex: 1;
+  margin-right: 0.25rem;
+}
+
+.task-delete {
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  color: #9ca3af;
+  font-size: 0.8rem;
+}
+
+.task-delete:hover {
+  color: #ef4444;
+}
+
+.task textarea {
+  width: 100%;
+  border-radius: 3px;
+  border: 1px solid #e5e7eb;
+  font-size: 0.75rem;
+  resize: vertical;
+}
+
+.task-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  font-size: 0.7rem;
+  color: #6b7280;
+}
+
+.task select,
+.task input[type="date"] {
+  border-radius: 3px;
+  border: 1px solid #e5e7eb;
+  font-size: 0.7rem;
+  padding: 0.1rem 0.25rem;
+}
+
+/* Add task button */
+
+.add-task-btn {
+  margin-top: 0.4rem;
+  padding: 0.25rem 0.5rem;
+  border-radius: 4px;
+  border: none;
+  background: #3b82f6;
+  color: #ffffff;
+  font-size: 0.75rem;
+  cursor: pointer;
+  align-self: flex-start;
+}
+
+.add-task-btn:hover {
+  background: #2563eb;
+}
+
+/* Severity colour coding on cards, Diageo-inspired */
+
+/* Low = green highlight (Tanqueray-esque, softened) */
+.task.severity-low {
+  background-color: #e6efe1;
+  border-color: #7c9c64;
+}
+
+/* Medium = amber / gold highlight (whisky-esque) */
+.task.severity-medium {
+  background-color: #f7f0dd;
+  border-color: #ba9844;
+}
+
+/* High = Diageo Red highlight */
+.task.severity-high {
+  background-color: #fbe4ee;
+  border-color: #c80651; /* Diageo red */
+  color: #7f1233;
+}
+
+/* Severity select styling + colored options */
+
+.severity-select {
+  min-width: 80px;
+}
+
+/* Color the dropdown control itself based on selection */
+.severity-select-low {
+  background-color: #e6efe1;
+  border-color: #7c9c64;
+}
+
+.severity-select-medium {
+  background-color: #f7f0dd;
+  border-color: #ba9844;
+}
+
+.severity-select-high {
+  background-color: #fbe4ee;
+  border-color: #c80651;
+}
+
+/* Color individual options (supported in modern browsers) [web:74][web:85] */
+.severity-select option.opt-low {
+  background-color: #e6efe1;
+  color: #1f2933;
+}
+
+.severity-select option.opt-medium {
+  background-color: #f7f0dd;
+  color: #1f2933;
+}
+
+.severity-select option.opt-high {
+  background-color: #fbe4ee;
+  color: #7f1233;
+}
